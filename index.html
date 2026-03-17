@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nana Kwame Dickson | 3D Portfolio</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Three.js Post Processing -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-gold: #ffd700;
+            --deep-space: #020408;
+            --glass-bg: rgba(10, 20, 40, 0.75);
+            --glass-border: rgba(0, 243, 255, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--deep-space);
+            font-family: 'Rajdhani', sans-serif;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            overscroll-behavior: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-rajdhani {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 243, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 243, 255, 0.3);
+            transform: translateY(-5px);
+        }
+
+        /* Wiggling Profile Border */
+        .profile-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            padding: 4px;
+            background: linear-gradient(45deg, var(--neon-blue), var(--neon-gold), var(--neon-blue));
+            background-size: 400%;
+            animation: gradientRotate 4s linear infinite;
+        }
+
+        .profile-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #000;
+            position: relative;
+        }
+
+        .profile-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-container::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            background: inherit;
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(10px);
+            opacity: 0.7;
+            animation: wiggle 3s ease-in-out infinite;
+        }
+
+        @keyframes gradientRotate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes wiggle {
+            0%, 100% { border-radius: 50%; transform: rotate(0deg); }
+            33% { border-radius: 45% 55% 50% 50% / 50% 50% 55% 45%; transform: rotate(-2deg); }
+            66% { border-radius: 55% 45% 50% 50% / 45% 55% 50% 55%; transform: rotate(2deg); }
+        }
+
+        /* Navigation */
+        .nav-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            background: rgba(2, 4, 8, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+        }
+
+        /* Section Spacing */
+        .section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            padding: 2rem;
+        }
+
+        /* Content Containers */
+        .content-wrapper {
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Text Styling */
+        .text-neon-blue {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        .text-neon-gold {
+            color: var(--neon-gold);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Buttons */
+        .btn-cyber {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            z-index: 1;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-gold));
+            color: #000;
+            font-weight: bold;
+        }
+
+        .btn-cyber:hover {
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Project Tags */
+        .project-tag {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            margin-right: 5px;
+            display: inline-block;
+        }
+
+        /* Stats Display */
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Scroll Indicator */
+        .scroll-indicator {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(10px); }
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--deep-space);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loading-bar {
+            width: 200px;
+            height: 4px;
+            background: rgba(0, 243, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-gold));
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .profile-container {
+                width: 140px;
+                height: 140px;
+            }
+            
+            .stat-number {
+                font-size: 2rem;
+            }
+            
+            .glass-card {
+                padding: 1rem;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #020408;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-gold);
+        }
+
+        /* CV Button Floating */
+        .cv-button-container {
+            position: fixed;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 90;
+        }
+
+        .cv-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-gold));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.5);
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        .cv-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
+        }
+
+        .cv-button svg {
+            width: 24px;
+            height: 24px;
+            fill: #000;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 243, 255, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(0, 243, 255, 0.8); }
+        }
+
+        /* Planet Popup Card */
+        .planet-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .planet-popup.active {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .planet-popup-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 199;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .planet-popup-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Raindrop Shader Canvas */
+        #raindrop-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loading">
+        <h2 class="text-2xl font-orbitron text-neon-blue">INITIALIZING SYSTEM</h2>
+        <div class="loading-bar">
+            <div class="loading-progress" id="loading-progress"></div>
+        </div>
+    </div>
+
+    <!-- 3D Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Raindrop Shader Canvas -->
+    <canvas id="raindrop-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav class="nav-bar">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="text-2xl font-bold font-orbitron tracking-widest">
+                NKD<span class="text-neon-blue">.</span>DEV
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#hero" class="text-gray-300 hover:text-neon-blue transition-colors">Home</a>
+                <a href="#growth" class="text-gray-300 hover:text-neon-gold transition-colors">Growth</a>
+                <a href="#privacy" class="text-gray-300 hover:text-neon-blue transition-colors">Privacy</a>
+                <a href="#contact" class="text-gray-300 hover:text-neon-gold transition-colors">Contact</a>
+            </div>
+            <a href="#" class="btn-cyber px-6 py-2 rounded text-sm" onclick="downloadCV(event)">
+                Download CV
+            </a>
+        </div>
+    </nav>
+
+    <!-- CV Floating Button -->
+    <div class="cv-button-container">
+        <div class="cv-button" onclick="downloadCV(event)" title="Download CV">
+            <svg viewBox="0 0 24 24">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Section 1: Hero -->
+    <section id="hero" class="section">
+        <div class="content-wrapper">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6">
+                    <div class="inline-block px-3 py-1 border border-neon-gold/50 rounded-full text-neon-gold text-sm tracking-wider">
+                        SYSTEM ONLINE
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-black font-orbitron leading-tight">
+                        NANA <span class="text-transparent bg-clip-text bg-gradient-to-r from-neon-blue to-neon-gold">KWAME</span><br>
+                        DICKSON
+                    </h1>
+                    <h2 class="text-xl md:text-2xl text-gray-300 font-light">
+                        Full-Stack Developer & <span class="text-neon-blue">Applied Technology Specialist</span>
+                    </h2>
+                    <div class="space-y-2">
+                        <p class="text-lg text-gray-400 border-l-2 border-neon-gold pl-4">
+                            <span class="text-neon-gold">Education:</span> BYU-Idaho, Cum Laude, B.A.S. in Applied Technology
+                        </p>
+                        <p class="text-lg text-gray-400 border-l-2 border-neon-blue pl-4">
+                            <span class="text-neon-blue">Role:</span> IT Supervisor at Health and Work Environment Agency (HAWEA)
+                        </p>
+                    </div>
+                    <p class="text-lg text-gray-400 max-w-lg">
+                        Expert in privacy-first applications, NLP-driven interfaces, and seamless API integrations.
+                    </p>
+                    <div class="flex space-x-4 pt-4">
+                        <a href="https://github.com/Nanakay62" target="_blank" class="btn-cyber px-8 py-3 rounded font-bold">
+                            GitHub
+                        </a>
+                        <a href="https://www.linkedin.com/in/nana-kwame-dickson-628397136/" target="_blank" class="px-8 py-3 rounded font-bold text-neon-blue border border-neon-blue hover:bg-neon-blue/10 transition-colors">
+                            LinkedIn
+                        </a>
+                    </div>
+                </div>
+                <div class="flex justify-center">
+                    <div class="profile-container">
+                        <div class="profile-inner">
+                            <img src="portfolioo.png" alt="Nana Kwame Dickson">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 2: Growth Planets -->
+    <section id="growth" class="section">
+        <div class="content-wrapper">
+            <h2 class="text-4xl font-bold font-orbitron mb-12 text-center">
+                <span class="text-neon-gold">Growth</span> Planets
+            </h2>
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Ellen Luxe Hairs -->
+                <div class="glass-card p-8 project-card" data-planet="ellen">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-2xl font-bold font-orbitron">Ellen Luxe Hairs</h3>
+                        <span class="text-neon-gold text-xs border border-neon-gold px-2 py-1 rounded">85% Growth</span>
+                    </div>
+                    <p class="text-gray-400 mb-4 text-sm">
+                        E-commerce platform that drove 85% business growth through optimized UX and conversion-focused design.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <span class="project-tag">E-Commerce</span>
+                        <span class="project-tag">Growth</span>
+                        <span class="project-tag">UX Design</span>
+                    </div>
+                    <button onclick="openPlanetPopup('ellen')" class="text-neon-blue text-sm font-bold hover:underline">
+                        View Details →
+                    </button>
+                </div>
+
+                <!-- Henriquez Landscaping -->
+                <div class="glass-card p-8 project-card" data-planet="henriquez">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-2xl font-bold font-orbitron">Henriquez Landscaping</h3>
+                        <span class="text-neon-gold text-xs border border-neon-gold px-2 py-1 rounded">80% Revenue</span>
+                    </div>
+                    <p class="text-gray-400 mb-4 text-sm">
+                        Professional website that increased revenue by 80% through strategic web optimization and SEO.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <span class="project-tag">Web Design</span>
+                        <span class="project-tag">SEO</span>
+                        <span class="project-tag">Business</span>
+                    </div>
+                    <button onclick="openPlanetPopup('henriquez')" class="text-neon-blue text-sm font-bold hover:underline">
+                        View Details →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 3: Privacy Planets -->
+    <section id="privacy" class="section">
+        <div class="content-wrapper">
+            <h2 class="text-4xl font-bold font-orbitron mb-12 text-center">
+                <span class="text-neon-blue">Privacy</span> Planets
+            </h2>
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- ND Accounting -->
+                <div class="glass-card p-8 project-card" data-planet="accounting">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-2xl font-bold font-orbitron">ND Accounting</h3>
+                        <span class="text-neon-blue text-xs border border-neon-blue px-2 py-1 rounded">NLP</span>
+                    </div>
+                    <p class="text-gray-400 mb-4 text-sm">
+                        NLP-driven accounting web app that records data locally for maximum privacy. Zero server-side retention.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <span class="project-tag">NLP</span>
+                        <span class="project-tag">Privacy</span>
+                        <span class="project-tag">Local Storage</span>
+                    </div>
+                    <button onclick="openPlanetPopup('accounting')" class="text-neon-blue text-sm font-bold hover:underline">
+                        View Details →
+                    </button>
+                </div>
+
+                <!-- ND Chat -->
+                <div class="glass-card p-8 project-card" data-planet="chat">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-2xl font-bold font-orbitron">ND Chat</h3>
+                        <span class="text-neon-blue text-xs border border-neon-blue px-2 py-1 rounded">Security</span>
+                    </div>
+                    <p class="text-gray-400 mb-4 text-sm">
+                        Secure messaging app with user-controlled disappearing message timers. Firebase-powered encryption.
+                    </p>
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <span class="project-tag">Firebase</span>
+                        <span class="project-tag">Encryption</span>
+                        <span class="project-tag">Real-time</span>
+                    </div>
+                    <button onclick="openPlanetPopup('chat')" class="text-neon-blue text-sm font-bold hover:underline">
+                        View Details →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 4: Contact -->
+    <section id="contact" class="section">
+        <div class="content-wrapper">
+            <div class="glass-card p-12 text-center max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold font-orbitron mb-6">
+                    Initialize <span class="text-neon-gold">Connection</span>
+                </h2>
+                <p class="text-gray-400 mb-8 max-w-lg mx-auto">
+                    Ready to build privacy-first, high-performance digital solutions? Let's discuss your next project.
+                </p>
+                <div class="flex justify-center space-x-6 mb-8">
+                    <a href="https://github.com/Nanakay62" target="_blank" class="text-2xl text-neon-blue hover:text-white transition-colors">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                    </a>
+                    <a href="https://www.linkedin.com/in/nana-kwame-dickson-628397136/" target="_blank" class="text-2xl text-neon-blue hover:text-white transition-colors">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                    </a>
+                    <a href="mailto:contact@nanakwame.dev" class="text-2xl text-neon-blue hover:text-white transition-colors">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </a>
+                </div>
+                <p class="text-gray-500 text-sm">
+                    © 2026 Nana Kwame Dickson. All Systems Operational.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Planet Popup -->
+    <div class="planet-popup-overlay" id="popup-overlay" onclick="closePlanetPopup()"></div>
+    <div class="planet-popup" id="planet-popup">
+        <div class="glass-card p-8 max-w-lg mx-auto">
+            <button onclick="closePlanetPopup()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            <h3 id="popup-title" class="text-2xl font-bold font-orbitron mb-4 text-neon-blue"></h3>
+            <p id="popup-description" class="text-gray-400 mb-4"></p>
+            <div id="popup-tags" class="flex flex-wrap gap-2 mb-6"></div>
+            <a id="popup-github" href="https://github.com/Nanakay62" target="_blank" class="btn-cyber px-6 py-3 rounded font-bold inline-block">
+                View Code on GitHub
+            </a>
+        </div>
+    </div>
+
+    <!-- Scroll Indicator -->
+    <div class="scroll-indicator">
+        <div class="text-neon-blue text-sm font-orbitron">SCROLL TO EXPLORE</div>
+        <svg class="w-6 h-6 text-neon-blue mt-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+        </svg>
+    </div>
+
+    <script>
+        // --- Planet Data ---
+        const planetData = {
+            ellen: {
+                title: "Ellen Luxe Hairs",
+                description: "E-commerce platform that drove 85% business growth through optimized UX and conversion-focused design. Built with modern web technologies for maximum performance.",
+                tags: ["E-Commerce", "Growth", "UX Design", "Conversion"],
+                github: "https://github.com/Nanakay62"
+            },
+            henriquez: {
+                title: "Henriquez Landscaping",
+                description: "Professional website that increased revenue by 80% through strategic web optimization, SEO, and lead capture forms integration.",
+                tags: ["Web Design", "SEO", "Business", "Web3Forms"],
+                github: "https://github.com/Nanakay62"
+            },
+            accounting: {
+                title: "ND Accounting",
+                description: "NLP-driven accounting web application designed for maximum privacy. Records data locally on the client side, ensuring zero server-side data retention.",
+                tags: ["NLP", "Privacy", "Local Storage", "Finance"],
+                github: "https://github.com/Nanakay62"
+            },
+            chat: {
+                title: "ND Chat",
+                description: "Secure messaging platform featuring user-controlled disappearing message timers. Built on Firebase with end-to-end encryption principles.",
+                tags: ["Firebase", "Encryption", "Real-time", "Security"],
+                github: "https://github.com/Nanakay62"
+            }
+        };
+
+        // --- Three.js Setup ---
+        let scene, camera, renderer, composer;
+        let stardustParticles, dataLine, planets = [];
+        let cameraPath = [];
+        
+        const colors = {
+            neonBlue: 0x00f3ff,
+            neonGold: 0xffd700,
+            deepSpace: 0x020408
+        };
+
+        function init() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(colors.deepSpace, 0.015);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 50;
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ReinhardToneMapping;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Post Processing - Bloom
+            const renderScene = new THREE.RenderPass(scene, camera);
+            const bloomPass = new THREE.UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                1.5,
+                0.4,
+                0.85
+            );
+            bloomPass.strength = 2;
+            bloomPass.radius = 0.5;
+            bloomPass.threshold = 0.1;
+
+            composer = new THREE.EffectComposer(renderer);
+            composer.addPass(renderScene);
+            composer.addPass(bloomPass);
+
+            // Create Environment
+            createStardust();
+            createDataLine();
+            createPlanets();
+            createLights();
+
+            // Event Listeners
+            window.addEventListener('resize', onWindowResize, false);
+
+            // Start Animation
+            animate();
+        }
+
+        function createStardust() {
+            const particleCount = 5000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const particleColors = new Float32Array(particleCount * 3);
+
+            const color1 = new THREE.Color(colors.neonBlue);
+            const color2 = new THREE.Color(colors.neonGold);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 200;
+                positions[i + 1] = (Math.random() - 0.5) * 200;
+                positions[i + 2] = (Math.random() - 0.5) * 200;
+
+                const mixedColor = Math.random() > 0.5 ? color1 : color2;
+                particleColors[i] = mixedColor.r;
+                particleColors[i + 1] = mixedColor.g;
+                particleColors[i + 2] = mixedColor.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            stardustParticles = new THREE.Points(geometry, material);
+            scene.add(stardustParticles);
+        }
+
+        function createDataLine() {
+            // Create a curved path through space
+            const points = [];
+            const segments = 100;
+            
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const x = Math.sin(t * Math.PI * 2) * 30;
+                const y = (t - 0.5) * 100;
+                const z = Math.cos(t * Math.PI * 2) * 20;
+                points.push(new THREE.Vector3(x, y, z));
+            }
+
+            cameraPath = points;
+
+            const curve = new THREE.CatmullRomCurve3(points);
+            const geometry = new THREE.TubeGeometry(curve, 100, 0.3, 8, false);
+            
+            const material = new THREE.MeshBasicMaterial({
+                color: colors.neonBlue,
+                transparent: true,
+                opacity: 0.3,
+                wireframe: true
+            });
+
+            dataLine = new THREE.Mesh(geometry, material);
+            scene.add(dataLine);
+
+            // Add glowing core line
+            const lineGeometry = new THREE.TubeGeometry(curve, 100, 0.1, 8, false);
+            const lineMaterial = new THREE.MeshBasicMaterial({
+                color: colors.neonGold,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            const coreLine = new THREE.Mesh(lineGeometry, lineMaterial);
+            scene.add(coreLine);
+        }
+
+        function createPlanets() {
+            const planetConfigs = [
+                { name: 'ellen', position: new THREE.Vector3(25, -30, 15), color: colors.neonGold, size: 3, type: 'growth' },
+                { name: 'henriquez', position: new THREE.Vector3(-25, -10, -15), color: colors.neonGold, size: 3, type: 'growth' },
+                { name: 'accounting', position: new THREE.Vector3(20, 20, 20), color: colors.neonBlue, size: 2.5, type: 'privacy' },
+                { name: 'chat', position: new THREE.Vector3(-20, 40, -20), color: colors.neonBlue, size: 2.5, type: 'privacy' }
+            ];
+
+            planetConfigs.forEach((config) => {
+                const planetGroup = new THREE.Group();
+
+                if (config.type === 'growth') {
+                    // Solid planet for growth
+                    const geometry = new THREE.SphereGeometry(config.size, 32, 32);
+                    const material = new THREE.MeshStandardMaterial({
+                        color: config.color,
+                        emissive: config.color,
+                        emissiveIntensity: 1.5,
+                        metalness: 0.8,
+                        roughness: 0.2
+                    });
+                    const planet = new THREE.Mesh(geometry, material);
+                    planetGroup.add(planet);
+
+                    // Ring
+                    const ringGeometry = new THREE.TorusGeometry(config.size * 1.5, 0.1, 16, 100);
+                    const ringMaterial = new THREE.MeshBasicMaterial({
+                        color: config.color,
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                    ring.rotation.x = Math.PI / 2;
+                    planetGroup.add(ring);
+                } else {
+                    // Wireframe planet for privacy
+                    const geometry = new THREE.IcosahedronGeometry(config.size, 2);
+                    const material = new THREE.MeshBasicMaterial({
+                        color: config.color,
+                        wireframe: true,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                    const planet = new THREE.Mesh(geometry, material);
+                    planetGroup.add(planet);
+
+                    // Inner core
+                    const coreGeometry = new THREE.SphereGeometry(config.size * 0.5, 16, 16);
+                    const coreMaterial = new THREE.MeshBasicMaterial({
+                        color: config.color,
+                        transparent: true,
+                        opacity: 0.5
+                    });
+                    const core = new THREE.Mesh(coreGeometry, coreMaterial);
+                    planetGroup.add(core);
+                }
+
+                planetGroup.position.copy(config.position);
+                planetGroup.userData = { name: config.name, type: config.type };
+                
+                planets.push(planetGroup);
+                scene.add(planetGroup);
+            });
+        }
+
+        function createLights() {
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(colors.neonBlue, 2, 100);
+            pointLight1.position.set(50, 50, 50);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(colors.neonGold, 2, 100);
+            pointLight2.position.set(-50, -50, 50);
+            scene.add(pointLight2);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.001;
+
+            // Rotate Stardust
+            if (stardustParticles) {
+                stardustParticles.rotation.y += 0.0005;
+                stardustParticles.rotation.x += 0.0002;
+            }
+
+            // Rotate Planets
+            planets.forEach((planet, index) => {
+                planet.rotation.y += 0.005 * (index % 2 === 0 ? 1 : -1);
+                planet.rotation.x += 0.002;
+            });
+
+            // Render with Post Processing
+            composer.render();
+        }
+
+        // --- GSAP ScrollTrigger Setup ---
+        function setupScrollAnimations() {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Camera movement along path
+            const totalSections = document.querySelectorAll('.section').length;
+            
+            ScrollTrigger.create({
+                trigger: 'body',
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: 1,
+                onUpdate: (self) => {
+                    const progress = self.progress;
+                    const pathIndex = Math.floor(progress * (cameraPath.length - 1));
+                    const targetPosition = cameraPath[pathIndex];
+                    
+                    if (targetPosition) {
+                        gsap.to(camera.position, {
+                            x: targetPosition.x,
+                            y: targetPosition.y,
+                            z: targetPosition.z + 20,
+                            duration: 1,
+                            ease: 'power2.out'
+                        });
+                        
+                        camera.lookAt(targetPosition.x, targetPosition.y, targetPosition.z);
+                    }
+                }
+            });
+
+            // Planet visibility based on scroll
+            planets.forEach((planet, index) => {
+                ScrollTrigger.create({
+                    trigger: `.section:nth-child(${index + 2})`,
+                    start: 'top center',
+                    end: 'bottom center',
+                    onEnter: () => {
+                        gsap.to(planet.scale, { x: 1.2, y: 1.2, z: 1.2, duration: 0.5 });
+                    },
+                    onLeaveBack: () => {
+                        gsap.to(planet.scale, { x: 1, y: 1, z: 1, duration: 0.5 });
+                    }
+                });
+            });
+
+            // Project Cards Fade In
+            gsap.utils.toArray('.project-card').forEach((card, i) => {
+                gsap.from(card, {
+                    scrollTrigger: {
+                        trigger: card,
+                        start: 'top 85%',
+                    },
+                    opacity: 0,
+                    y: 50,
+                    duration: 0.8,
+                    delay: i * 0.1,
+                    ease: 'power2.out'
+                });
+            });
+
+            // Contact Section Scale
+            gsap.from('#contact .glass-card', {
+                scrollTrigger: {
+                    trigger: '#contact',
+                    start: 'top 80%',
+                },
+                scale: 0.8,
+                opacity: 0,
+                duration: 1,
+                ease: 'elastic.out(1, 0.5)'
+            });
+        }
+
+        // --- Raindrop Shader ---
+        function initRaindropShader() {
+            const canvas = document.getElementById('raindrop-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const raindrops = [];
+            const maxRaindrops = 100;
+
+            class Raindrop {
+                constructor() {
+                    this.reset();
+                }
+
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * -100;
+                    this.length = Math.random() * 20 + 10;
+                    this.speed = Math.random() * 5 + 3;
+                    this.opacity = Math.random() * 0.5 + 0.2;
+                }
+
+                update() {
+                    this.y += this.speed;
+                    if (this.y > canvas.height) {
+                        this.reset();
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x, this.y + this.length);
+                    ctx.strokeStyle = `rgba(0, 243, 255, ${this.opacity})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            for (let i = 0; i < maxRaindrops; i++) {
+                raindrops.push(new Raindrop());
+            }
+
+            function animateRain() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                raindrops.forEach(drop => {
+                    drop.update();
+                    drop.draw();
+                });
+
+                requestAnimationFrame(animateRain);
+            }
+
+            animateRain();
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // --- Loading Screen ---
+        function hideLoadingScreen() {
+            const progress = document.getElementById('loading-progress');
+            const loading = document.getElementById('loading');
+            
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 100) {
+                    clearInterval(interval);
+                    gsap.to(loading, {
+                        opacity: 0,
+                        duration: 0.5,
+                        onComplete: () => {
+                            loading.style.display = 'none';
+                        }
+                    });
+                } else {
+                    width += 5;
+                    progress.style.width = width + '%';
+                }
+            }, 50);
+        }
+
+        // --- Planet Popup Functions ---
+        function openPlanetPopup(planetKey) {
+            const data = planetData[planetKey];
+            if (!data) return;
+
+            document.getElementById('popup-title').textContent = data.title;
+            document.getElementById('popup-description').textContent = data.description;
+            document.getElementById('popup-github').href = data.github;
+
+            const tagsContainer = document.getElementById('popup-tags');
+            tagsContainer.innerHTML = '';
+            data.tags.forEach(tag => {
+                const tagElement = document.createElement('span');
+                tagElement.className = 'project-tag';
+                tagElement.textContent = tag;
+                tagsContainer.appendChild(tagElement);
+            });
+
+            document.getElementById('popup-overlay').classList.add('active');
+            document.getElementById('planet-popup').classList.add('active');
+        }
+
+        function closePlanetPopup() {
+            document.getElementById('popup-overlay').classList.remove('active');
+            document.getElementById('planet-popup').classList.remove('active');
+        }
+
+        // --- CV Download ---
+        function downloadCV(event) {
+            event.preventDefault();
+            
+            // Create a simple CV PDF download
+            const cvContent = `
+NANA KWAME DICKSON
+Full-Stack Developer & Applied Technology Specialist
+
+EDUCATION
+BYU-Idaho, Cum Laude
+B.A.S. in Applied Technology
+
+EXPERIENCE
+IT Supervisor - Health and Work Environment Agency (HAWEA)
+
+SKILLS
+- Privacy-First Applications
+- NLP-Driven Interfaces
+- API Integrations
+- Full-Stack Development
+
+PROJECTS
+- Ellen Luxe Hairs (85% Business Growth)
+- Henriquez Landscaping (80% Revenue Increase)
+- ND Accounting (NLP, Local Storage)
+- ND Chat (Firebase, Encryption)
+- Health Lab App (Java, Security)
+
+CONTACT
+GitHub: https://github.com/Nanakay62
+LinkedIn: https://www.linkedin.com/in/nana-kwame-dickson-628397136/
+            `;
+
+            const blob = new Blob([cvContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Nana_Kwame_Dickson_CV.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            // Visual feedback
+            const cvButton = document.querySelector('.cv-button');
+            gsap.to(cvButton, {
+                scale: 1.3,
+                duration: 0.2,
+                yoyo: true,
+                repeat: 1
+            });
+        }
+
+        // --- Initialize Everything ---
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            initRaindropShader();
+            
+            setTimeout(() => {
+                setupScrollAnimations();
+                hideLoadingScreen();
+            }, 1000);
+        });
+
+        // --- Smooth Scroll for Navigation ---
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                const href = this.getAttribute('href');
+                if (href !== '#') {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                    }
+                }
+            });
+        });
+
+        // --- Mobile Touch Optimization ---
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: true });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const swipeDistance = touchEndY - touchStartY;
+
+            if (Math.abs(swipeDistance) > swipeThreshold) {
+                if (swipeDistance > 0) {
+                    window.scrollBy({ top: 100, behavior: 'smooth' });
+                } else {
+                    window.scrollBy({ top: -100, behavior: 'smooth' });
+                }
+            }
+        }
+
+        // --- Keyboard Navigation ---
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePlanetPopup();
+            }
+        });
+    </script>
+</body>
+</html>
+
